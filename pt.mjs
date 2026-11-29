@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8098/index.html',{waitUntil:'load'});
+await p.waitForTimeout(1200);
+const cards = await p.evaluate(()=>[...document.querySelectorAll('a.app')].map(a=>a.href));
+console.log('cards', cards.length, cards.filter(x=>x.includes('planet')));
+const txt = await p.evaluate(()=>{const el=[...document.querySelectorAll('a.app')].find(a=>a.href.includes('planet'));return el?el.innerText.replace(/\n/g,' | '):null});
+console.log('new card text:', txt);
+await p.evaluate(()=>{const el=[...document.querySelectorAll('a.app')].find(a=>a.href.includes('planet'));el&&el.scrollIntoView({block:'center'})});
+await p.waitForTimeout(400);
+await p.screenshot({path:'/tmp/portal-card.png'});
+console.log('errs',errs.slice(0,3));
+await b.close();

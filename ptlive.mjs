@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const errs=[],fails=[];
+p.on('pageerror',e=>errs.push(e.message));
+p.on('response',r=>{if(r.status()>=400)fails.push(r.status()+' '+r.url())});
+await p.goto('https://sayed-world.vercel.app/',{waitUntil:'networkidle',timeout:45000});
+await p.waitForTimeout(1200);
+const cards=await p.evaluate(()=>[...document.querySelectorAll('a.app')].map(a=>a.href));
+console.log('cards',cards.length, cards.filter(x=>x.includes('planet')));
+await p.evaluate(()=>{const el=[...document.querySelectorAll('a.app')].find(a=>a.href.includes('planet'));el&&el.scrollIntoView({block:'center'})});
+await p.waitForTimeout(500);
+await p.screenshot({path:'/tmp/portal-live.png'});
+const stats=await p.evaluate(async()=>{const r=await fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:'0000'})});return r.status});
+const track=await p.evaluate(async()=>{const r=await fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:'view',v:'selftest'})});return r.status});
+console.log('stats(wrong pin)',stats,'track',track);
+console.log('errs',errs.slice(0,3),'fails',[...new Set(fails)].slice(0,5));
+await b.close();

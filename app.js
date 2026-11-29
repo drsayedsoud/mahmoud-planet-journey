@@ -88,11 +88,14 @@ function noise(dur, vol) {
 function sfx(kind, step) {
   if (!S.sound) return;
   if (kind === 'ok') {
-    const base = 620 + Math.min(step || 0, 6) * 55;
-    tone(base, 0.11, 'triangle', 0.13, 0);
-    tone(base * 1.5, 0.14, 'triangle', 0.11, 0.08);
+    const base = 880 + Math.min(step || 0, 6) * 40;
+    tone(base, 0.9, 'sine', 0.16, 0);
+    tone(base * 1.5, 0.7, 'sine', 0.09, 0.01);
+    tone(base * 2.02, 0.5, 'sine', 0.05, 0.02);
+    tone(base * 2.5, 0.35, 'triangle', 0.03, 0.03);
   } else if (kind === 'bad') {
-    tone(220, 0.22, 'sawtooth', 0.09, 0, 120);
+    tone(180, 0.35, 'sawtooth', 0.11, 0, 70);
+    tone(120, 0.4, 'square', 0.06, 0.06, 60);
   } else if (kind === 'star') {
     tone(1200, 0.1, 'sine', 0.1, 0);
     tone(1600, 0.12, 'sine', 0.08, 0.07);
@@ -135,45 +138,9 @@ function cheer() {
   lastCheer = k;
   playFile('audio/' + k + '.mp3');
 }
-function sayFact(f) {
-  if (!S.sound) return Promise.resolve(false);
-  return playFile('audio/' + f.a + '_' + f.b + '.mp3').then(ok => {
-    if (!ok) say(arWord(f.a) + ' في ' + arWord(f.b) + ' يساوي ' + arWord(f.ans));
-    return ok;
-  });
-}
-const preloaded = {};
-function preloadTable(n) {
-  if (preloaded[n]) return;
-  preloaded[n] = true;
-  for (let m = 2; m <= 12; m++) {
-    try { const a = new Audio(); a.preload = 'auto'; a.src = 'audio/' + n + '_' + m + '.mp3'; } catch (e) {}
-  }
-}
 
 /* ---------- الكلام ---------- */
 let ttsAudio = null;
-function say(text) {
-  if (!S.sound || !text) return;
-  const clean = text.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  try { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } } catch (e) {}
-  const urls = [];
-  if (navigator.onLine) {
-    urls.push('https://kids-quiz-umber.vercel.app/api/tts?voice=ar-EG-SalmaNeural&text=' + encodeURIComponent(clean));
-    urls.push('https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean));
-  }
-  const a = new Audio();
-  ttsAudio = a;
-  let i = 0, done = false;
-  const next = () => {
-    if (done || ttsAudio !== a) return;
-    if (i >= urls.length) { done = true; sysSay(text); return; }
-    a.src = urls[i++];
-    a.play().catch(() => { if (ttsAudio === a) next(); });
-  };
-  a.onerror = next;
-  next();
-}
 function sysSay(text) {
   try {
     if (!('speechSynthesis' in window)) return;
@@ -326,7 +293,6 @@ function startPlanet(idx) {
   cc.textContent = '🪐';
   cc.style.filter = 'drop-shadow(0 0 18px ' + p.c1 + ')';
   cc.style.transform = 'scale(1)';
-  preloadTable(p.n);
   show('play');
   sfx('launch');
   later(ask, 350);
@@ -403,11 +369,6 @@ function nextFact() {
   return G.queue.shift();
 }
 
-function sayQuestion(f) {
-  if (!S.sound) return;
-  say(arWord(f.a) + ' في ' + arWord(f.b) + ' كام؟');
-}
-
 function ask() {
   if (!G || G.mode === 'challenge' && G.timeLeft <= 0) return;
   clearTimers();
@@ -430,7 +391,6 @@ function ask() {
   });
   $('#fb').textContent = '';
   $('#fb').classList.remove('bad');
-  sayQuestion(f);
 }
 
 function answer(btn, v) {
@@ -451,8 +411,9 @@ function answer(btn, v) {
     $('#streakTxt').textContent = G.streak >= 2 ? '🔥 شحنة ×' + Math.min(G.streak, 5) : '';
     const cb = $('#combo');
     if (cb) { cb.textContent = G.streak >= 2 ? '🔥 ×' + Math.min(G.streak, 9) : ''; cb.classList.toggle('on', G.streak >= 2); }
-    if (G.mode === 'planet') { sayFact(f).then(() => { if (G && G.streak >= 2) cheer(); }); }
-    else { say(pick(PRAISE)); }
+    if (G.mode === 'planet' && (G.streak === 3 || G.streak === 6 || G.streak === 9)) {
+      later(() => { if (G && (G.streak === 3 || G.streak === 6 || G.streak === 9)) cheer(); }, 500);
+    }
     const ship = $('#ship');
     ship.classList.add('go');
     later(() => ship.classList.remove('go'), 500);
@@ -487,11 +448,6 @@ function answer(btn, v) {
     $('#streakTxt').textContent = '';
     const cb2 = $('#combo'); if (cb2) { cb2.textContent = ''; cb2.classList.remove('on'); }
     $$('.opt').forEach(b => { if (Number(b.dataset.v) === f.ans) b.classList.add('ok'); else if (b !== btn) b.classList.add('dim'); });
-    if (G.mode === 'planet') {
-      sayFact(f).then(() => { if (Math.random() < 0.5) playFile('audio/retry_2.mp3'); });
-    } else {
-      say(arWord(f.a) + ' في ' + arWord(f.b) + ' يساوي ' + arWord(f.ans));
-    }
     pop('👀 بص على الإجابة', '#ff9aab');
     buzz([30, 60, 30]);
     if (G.mode === 'planet') {
@@ -515,8 +471,7 @@ function finishPlanet() {
   sfx('win');
   confetti(60);
   stopAllAudio();
-  if (G.idx === PLANETS.length - 1) playFile('audio/finish.mp3');
-  else say('مبروك يا محمود! خلصت ' + p.name);
+  later(() => { if (G.idx === PLANETS.length - 1) playFile('audio/finish.mp3'); else cheer(); }, 400);
 
   $('#doneTitle').textContent = 'خلصت ' + p.name + '! 🎉';
   $('#bigStars').textContent = starString(best);
@@ -560,7 +515,6 @@ function finishChallenge() {
   $('#btnAgain').onclick = () => { sfx('click'); startChallenge(); };
   $('#btnToMap').onclick = () => { sfx('click'); renderMap(); show('map'); };
   show('done');
-  say('نتيجتك ' + arWord(score) + ' إجابة صح');
 }
 
 /* ---------- الأصدقاء والمركبات ---------- */
@@ -704,12 +658,6 @@ $('#btnQuit').addEventListener('click', () => {
 });
 $('#btnChallenge').addEventListener('click', () => { sfx('click'); startChallenge(); });
 
-$('#btnSay').addEventListener('click', () => {
-  if (!G || !G.current) return;
-  sfx('click');
-  sayQuestion(G.current);
-});
-
 /* ---------- مشاركة ---------- */
 $('#share').addEventListener('click', async () => {
   const url = location.origin + location.pathname;
@@ -721,21 +669,53 @@ $('#share').addEventListener('click', async () => {
 });
 
 /* ---------- تنزيل التطبيق ---------- */
-let deferredPrompt = null;
+let deferredPrompt = null, instShown = false;
+const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+function openInstallModal() { if (!isStandalone()) $('#instModal').classList.remove('hide'); }
+function closeInstallModal() { $('#instModal').classList.add('hide'); }
+function showInstallHint(text) {
+  $('#instText').textContent = text;
+  $('#instYes').classList.add('hide');
+  $('#instNo').textContent = 'تمام';
+  openInstallModal();
+}
+
 addEventListener('beforeinstallprompt', e => {
-  e.preventDefault(); deferredPrompt = e;
-  if ($('#installBtn')) return;
-  const b = document.createElement('button');
-  b.id = 'installBtn'; b.className = 'btn soft'; b.textContent = '⬇️ نزّل اللعبة على جهازك';
-  b.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; b.remove();
-  });
-  $('#home').appendChild(b);
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = $('#installTop');
+  if (btn) btn.classList.add('ready');
 });
-addEventListener('appinstalled', () => { const b = $('#installBtn'); if (b) b.remove(); });
-if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+addEventListener('appinstalled', () => { closeInstallModal(); const b = $('#installTop'); if (b) b.classList.add('hide'); });
+
+$('#instYes').addEventListener('click', async () => {
+  sfx('click');
+  if (!deferredPrompt) { showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق».'); return; }
+  closeInstallModal();
+  deferredPrompt.prompt();
+  try { await deferredPrompt.userChoice; } catch (e) {}
+  deferredPrompt = null;
+  const b = $('#installTop'); if (b) b.classList.remove('ready');
+});
+$('#instNo').addEventListener('click', () => {
+  sfx('click');
+  try { localStorage.setItem('inst_skip', '1'); } catch (e) {}
+  closeInstallModal();
+});
+$('#installTop').addEventListener('click', () => {
+  sfx('click');
+  if (isStandalone()) return;
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
+  if (isIOS()) { showInstallHint('في سفاري: دوس زرار المشاركة ⬆️ تحت، واختار «إضافة إلى الشاشة الرئيسية».'); return; }
+  showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+});
+if (isStandalone()) { const b = $('#installTop'); if (b) b.classList.add('hide'); }
+// أول فتحة: بنعرض له التنزيل (ينزّل أو مش دلوقتي)
+if (!isStandalone() && localStorage.getItem('inst_skip') !== '1') {
+  instShown = true;
+  setTimeout(openInstallModal, 1500);
 }
 
 /* ---------- لمعات فضائية من وقت للتاني ---------- */

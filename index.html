@@ -29,8 +29,19 @@
 <canvas id="fx"></canvas>
 <div id="pops" aria-hidden="true"></div>
 
+<div id="instModal" class="modal hide">
+  <div class="modal-card">
+    <div class="modal-emoji">📲</div>
+    <div class="modal-title">نزّل اللعبة على جهازك</div>
+    <div class="modal-text" id="instText">تفتح من الشاشة الرئيسية زي أي تطبيق، وتشتغل من غير نت.</div>
+    <button class="btn" id="instYes">نزّلها</button>
+    <button class="btn soft" id="instNo">مش دلوقتي</button>
+  </div>
+</div>
+
 <header id="hud">
   <button id="share" aria-label="مشاركة اللعبة" title="شارك اللعبة">📤</button>
+  <button id="installTop" class="hudbtn" aria-label="نزّل اللعبة" title="نزّل اللعبة">📲</button>
   <div class="brand">🚀 رحلة الكواكب</div>
   <div class="hudstars"><span id="starCount">0</span><span class="st">⭐</span></div>
 </header>
@@ -90,7 +101,6 @@
     <div class="qcard">
       <div class="eqrow">
         <div class="eq" id="eq"></div>
-        <button id="btnSay" class="saybtn" aria-label="اسمع السؤال تاني">🔊</button>
       </div>
       <div class="opts" id="opts"></div>
     </div>
