@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>محمود ورحلة الكواكب</title>
+<meta name="theme-color" content="#0a0f2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رحلة الكواكب">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="لعبة جدول الضرب: محمود يسافر بين الكواكب ويفتح البوابات بالضرب">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>/*visit-counter*/(function(){try{var k='_vid',v=localStorage.getItem(k);if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem(k,v)}navigator.sendBeacon('https://sayed-world.vercel.app/api/track',new Blob([JSON.stringify({t:'app',a:'mahmoud-planet-journey',v:v})],{type:'text/plain'}))}catch(e){}})()</script>
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+  <div class="nebula n1"></div><div class="nebula n2"></div><div class="nebula n3"></div>
+  <div class="bplanet bp1"></div><div class="bplanet bp2"></div><div class="bplanet bp3"></div>
+  <div class="vignette"></div>
+</div>
+<canvas id="sky"></canvas>
+<canvas id="fx"></canvas>
+<div id="pops" aria-hidden="true"></div>
+
+<header id="hud">
+  <button id="share" aria-label="مشاركة اللعبة" title="شارك اللعبة">📤</button>
+  <div class="brand">🚀 رحلة الكواكب</div>
+  <div class="hudstars"><span id="starCount">0</span><span class="st">⭐</span></div>
+</header>
+
+<main id="app">
+
+  <!-- ===== البداية ===== -->
+  <section id="home" class="screen">
+    <div class="hero">
+      <div class="hero-moon"></div>
+      <div class="hero-planet"></div>
+      <div class="hero-ship" id="heroShip">🚀</div>
+    </div>
+    <h1>محمود ورحلة الكواكب</h1>
+    <p class="sub">افتح بوابة كل كوكب بالضرب…<br>واجمع الأصدقاء والنجوم في الطريق!</p>
+    <button id="btnPlay" class="btn big">يلا نطير 🚀</button>
+    <div class="home-progress"><span id="homeProg">0 من 11 كوكب</span><span class="dot">•</span><span id="homeStreak">أحسن سلسلة: 0</span></div>
+    <div class="home-btns">
+      <button class="btn soft" id="btnFriends">👾 أصدقائي</button>
+      <button class="btn soft" id="btnShips">🚀 مركباتي</button>
+      <button class="btn soft" id="btnSound" aria-label="الصوت">🔊</button>
+    </div>
+    <p class="hint">محمود، كل كوكب فيه بوابة سحرية… كل إجابة صح بتنوّر جزء من البوابة ✨</p>
+  </section>
+
+  <!-- ===== الخريطة ===== -->
+  <section id="map" class="screen hide">
+    <div class="maphead">
+      <button class="btn tiny" id="btnHome">←</button>
+      <h2>اختار كوكب</h2>
+      <div class="chip-stars"><span id="mapStars">0</span> ⭐</div>
+    </div>
+    <div class="path" id="path"></div>
+    <button class="btn challenge hide" id="btnChallenge">⏱️ تحدي سريع</button>
+  </section>
+
+  <!-- ===== اللعب ===== -->
+  <section id="play" class="screen hide">
+    <div class="playhead">
+      <button class="btn tiny" id="btnQuit">←</button>
+      <div class="ptitle">
+        <div class="pname" id="pName">كوكب</div>
+        <div class="ptable" id="pTable">جدول 2</div>
+      </div>
+      <div class="pcount"><span id="pDone">0</span>/<span id="pTotal">10</span></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="beam" id="beam"></div>
+      <div class="asteroid a1">🪨</div><div class="asteroid a2">☄️</div>
+      <div class="gate" id="gate"><div class="core" id="core">🪐</div></div>
+      <div class="ship" id="ship">🚀</div>
+      <div class="combo" id="combo"></div>
+      <div class="timer hide" id="timer">60</div>
+    </div>
+
+    <div class="qcard">
+      <div class="eqrow">
+        <div class="eq" id="eq"></div>
+        <button id="btnSay" class="saybtn" aria-label="اسمع السؤال تاني">🔊</button>
+      </div>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="streakbar" id="streakBar"><span id="streakTxt"></span></div>
+  </section>
+
+  <!-- ===== نهاية الكوكب ===== -->
+  <section id="done" class="screen hide">
+    <div class="donetop">
+      <div class="donetitle" id="doneTitle">خلصت الكوكب!</div>
+      <div class="bigstars" id="bigStars"></div>
+    </div>
+    <div class="friendcard" id="friendCard">
+      <div class="friendemoji" id="friendEmoji">👾</div>
+      <div class="friendname" id="friendName">صاحب جديد</div>
+      <div class="friendlabel">بقى صاحبك في الرحلة</div>
+    </div>
+    <div class="donestats" id="doneStats"></div>
+    <button class="btn big" id="btnNext">الكوكب اللي بعده →</button>
+    <button class="btn soft" id="btnAgain">العب الكوكب تاني</button>
+    <button class="btn soft" id="btnToMap">الخريطة</button>
+  </section>
+
+  <!-- ===== الأصدقاء ===== -->
+  <section id="friends" class="screen hide">
+    <div class="maphead">
+      <button class="btn tiny" id="btnHome2">←</button>
+      <h2>أصدقائي</h2>
+      <div class="chip-stars"><span id="frCount">0</span>/11</div>
+    </div>
+    <div class="friendsgrid" id="friendsGrid"></div>
+    <p class="hint">كل كوكب تخلصه بتلاقي فيه صاحب جديد بيستناك 👾</p>
+  </section>
+
+  <!-- ===== المركبات ===== -->
+  <section id="ships" class="screen hide">
+    <div class="maphead">
+      <button class="btn tiny" id="btnHome3">←</button>
+      <h2>مركباتي</h2>
+      <div class="chip-stars"><span id="shStars">0</span> ⭐</div>
+    </div>
+    <div class="shipslist" id="shipsList"></div>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
