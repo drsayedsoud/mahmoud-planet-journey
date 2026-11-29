@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const reqs=[];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+p.on('request',r=>{ if(/audio\//.test(r.url())) reqs.push(r.url().split('/').pop()); });
+await p.goto('https://mahmoud-planet-journey.vercel.app/',{waitUntil:'networkidle'});
+await p.evaluate(()=>localStorage.clear());
+await p.reload({waitUntil:'networkidle'});
+await p.click('#btnPlay'); await p.waitForTimeout(500);
+await p.click('.planet-row'); await p.waitForTimeout(1200);
+const q = await p.evaluate(()=>{const eq=document.querySelectorAll('#eq .num');return [+eq[0].textContent,+eq[1].textContent]});
+await p.evaluate(()=>{const eq=document.querySelectorAll('#eq .num');const ans=+eq[0].textContent*+eq[1].textContent;const t=[...document.querySelectorAll('.opt')].find(x=>+x.textContent===ans);t&&t.click();});
+await p.waitForTimeout(2500);
+console.log('question', q, 'audio requests', JSON.stringify(reqs));
+await b.close();

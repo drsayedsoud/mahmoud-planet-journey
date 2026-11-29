@@ -227,3 +227,8 @@ h1{font-size:1.6rem;margin:10px 0 0;line-height:1.25;text-shadow:0 0 26px rgba(1
 #play .stage{margin:auto 0}
 #play .qcard{margin-top:auto}
 #done .btn.big{font-size:1.15rem}
+
+/* ===== حركة الكواكب على الخريطة ===== */
+.planet-row .orb{animation:orbPulse 4s ease-in-out infinite}
+.planet-row.current .orb{animation:orbPulse 1.8s ease-in-out infinite}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 22px rgba(255,255,255,.22),inset -8px -8px 18px rgba(0,0,0,.35)}50%{box-shadow:0 0 34px rgba(255,255,255,.4),inset -8px -8px 18px rgba(0,0,0,.35)}}

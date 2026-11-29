@@ -1,0 +1,28 @@
+import { chromium } from 'playwright-core';
+const errs=[], fails=[];
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+p.on('pageerror',e=>errs.push('PAGEERROR '+e.message));
+p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+p.on('response',r=>{if(r.status()>=400)fails.push(r.status()+' '+r.url())});
+await p.goto('https://mahmoud-planet-journey.vercel.app/',{waitUntil:'networkidle',timeout:45000});
+await p.waitForTimeout(1500);
+await p.screenshot({path:'/tmp/live-home.png'});
+await p.click('#btnPlay'); await p.waitForTimeout(700);
+await p.screenshot({path:'/tmp/live-map.png'});
+await p.click('.planet-row'); await p.waitForTimeout(1200);
+await p.screenshot({path:'/tmp/live-play.png'});
+// correct answer, then wrong answer screenshot
+await p.evaluate(()=>{const eq=document.querySelectorAll('#eq .num');const ans=+eq[0].textContent*+eq[1].textContent;const t=[...document.querySelectorAll('.opt')].find(x=>+x.textContent===ans);t&&t.click();});
+await p.waitForTimeout(500);
+await p.screenshot({path:'/tmp/live-correct.png'});
+await p.waitForTimeout(1200);
+await p.evaluate(()=>{const eq=document.querySelectorAll('#eq .num');const ans=+eq[0].textContent*+eq[1].textContent;const t=[...document.querySelectorAll('.opt')].find(x=>+x.textContent!==ans);t&&t.click();});
+await p.waitForTimeout(600);
+await p.screenshot({path:'/tmp/live-wrong.png'});
+console.log('URL',p.url());
+console.log('FAILS',JSON.stringify([...new Set(fails)].slice(0,10)));
+console.log('ERRORS',JSON.stringify(errs.slice(0,10)));
+console.log('MANIFEST', await p.evaluate(async()=>{const r=await fetch('manifest.webmanifest');return r.status}));
+console.log('AUDIO', await p.evaluate(async()=>{const r=await fetch('audio/3_4.mp3');return r.status}));
+await b.close();
