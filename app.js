@@ -670,16 +670,40 @@ $('#share').addEventListener('click', async () => {
 
 /* ---------- تنزيل التطبيق ---------- */
 let deferredPrompt = null, instShown = false;
+const APP_URL = 'https://mahmoud-planet-journey.vercel.app';
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const inAppBrowser = () => /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter/i.test(navigator.userAgent);
 
 function openInstallModal() { if (!isStandalone()) $('#instModal').classList.remove('hide'); }
 function closeInstallModal() { $('#instModal').classList.add('hide'); }
-function showInstallHint(text) {
+function showInstallHint(text, withChrome) {
   $('#instText').textContent = text;
   $('#instYes').classList.add('hide');
+  $('#instOpen').classList.toggle('hide', !withChrome);
   $('#instNo').textContent = 'تمام';
   openInstallModal();
+}
+function hideInstallButtons() {
+  const a = $('#installTop'); if (a) a.classList.add('hide');
+  const b = $('#installHome'); if (b) b.classList.add('hide');
+}
+function installFlow() {
+  sfx('click');
+  if (isStandalone()) return;
+  if (inAppBrowser()) {
+    showInstallHint('انت فاتح اللعبة جوه واتساب، والتسطيب مش بيشتغل جوه واتساب. افتح الرابط في كروم وبعدين نزّلها من هناك.', true);
+    return;
+  }
+  if (deferredPrompt) {
+    closeInstallModal();
+    const d = deferredPrompt; deferredPrompt = null;
+    d.prompt();
+    try { d.userChoice.then(() => {}).catch(() => {}); } catch (e) {}
+    return;
+  }
+  if (isIOS()) { showInstallHint('في سفاري: دوس زرار المشاركة ⬆️ تحت، واختار «إضافة إلى الشاشة الرئيسية».', false); return; }
+  showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', false);
 }
 
 addEventListener('beforeinstallprompt', e => {
@@ -687,33 +711,40 @@ addEventListener('beforeinstallprompt', e => {
   deferredPrompt = e;
   const btn = $('#installTop');
   if (btn) btn.classList.add('ready');
+  if (!instShown && !isStandalone()) {
+    instShown = true;
+    if (localStorage.getItem('inst_skip') !== '1') setTimeout(openInstallModal, 1200);
+  }
 });
-addEventListener('appinstalled', () => { closeInstallModal(); const b = $('#installTop'); if (b) b.classList.add('hide'); });
+addEventListener('appinstalled', () => { closeInstallModal(); hideInstallButtons(); });
 
-$('#instYes').addEventListener('click', async () => {
+$('#instYes').addEventListener('click', () => {
   sfx('click');
-  if (!deferredPrompt) { showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق».'); return; }
-  closeInstallModal();
-  deferredPrompt.prompt();
-  try { await deferredPrompt.userChoice; } catch (e) {}
-  deferredPrompt = null;
-  const b = $('#installTop'); if (b) b.classList.remove('ready');
+  if (deferredPrompt) {
+    const d = deferredPrompt; deferredPrompt = null;
+    closeInstallModal();
+    d.prompt();
+    try { d.userChoice.then(() => {}).catch(() => {}); } catch (e) {}
+    return;
+  }
+  if (isIOS()) { showInstallHint('في سفاري: دوس زرار المشاركة ⬆️ تحت، واختار «إضافة إلى الشاشة الرئيسية».', false); return; }
+  showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', false);
+});
+$('#instOpen').addEventListener('click', () => {
+  sfx('click');
+  if (isIOS()) location.href = 'googlechrome://navigate?url=' + encodeURIComponent(APP_URL);
+  else location.href = 'intent://mahmoud-planet-journey.vercel.app/#Intent;scheme=https;package=com.android.chrome;end';
 });
 $('#instNo').addEventListener('click', () => {
   sfx('click');
   try { localStorage.setItem('inst_skip', '1'); } catch (e) {}
   closeInstallModal();
 });
-$('#installTop').addEventListener('click', () => {
-  sfx('click');
-  if (isStandalone()) return;
-  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
-  if (isIOS()) { showInstallHint('في سفاري: دوس زرار المشاركة ⬆️ تحت، واختار «إضافة إلى الشاشة الرئيسية».'); return; }
-  showInstallHint('من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
-});
-if (isStandalone()) { const b = $('#installTop'); if (b) b.classList.add('hide'); }
-// أول فتحة: بنعرض له التنزيل (ينزّل أو مش دلوقتي)
-if (!isStandalone() && localStorage.getItem('inst_skip') !== '1') {
+$('#installTop').addEventListener('click', installFlow);
+$('#installHome').addEventListener('click', installFlow);
+if (isStandalone()) hideInstallButtons();
+// أول فتحة: نعرض له التنزيل (ينزّل أو مش دلوقتي)
+if (!isStandalone() && !instShown && localStorage.getItem('inst_skip') !== '1') {
   instShown = true;
   setTimeout(openInstallModal, 1500);
 }
