@@ -87,75 +87,52 @@ function noise(dur, vol) {
 }
 function sfx(kind, step) {
   if (!S.sound) return;
-  if (kind === 'ok') {
-    const base = 880 + Math.min(step || 0, 6) * 40;
-    tone(base, 0.9, 'sine', 0.16, 0);
-    tone(base * 1.5, 0.7, 'sine', 0.09, 0.01);
-    tone(base * 2.02, 0.5, 'sine', 0.05, 0.02);
-    tone(base * 2.5, 0.35, 'triangle', 0.03, 0.03);
+  if (kind === 'ok' || kind === 'win') {
+    chime('ok');
   } else if (kind === 'bad') {
-    tone(180, 0.35, 'sawtooth', 0.11, 0, 70);
-    tone(120, 0.4, 'square', 0.06, 0.06, 60);
+    chime('bad');
   } else if (kind === 'star') {
     tone(1200, 0.1, 'sine', 0.1, 0);
     tone(1600, 0.12, 'sine', 0.08, 0.07);
   } else if (kind === 'launch') {
     noise(0.5, 0.1); tone(160, 0.5, 'sine', 0.1, 0, 520);
-  } else if (kind === 'win') {
-    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.12));
   } else if (kind === 'click') {
     tone(440, 0.06, 'sine', 0.07, 0);
   }
 }
 
-/* ---------- مقاطع صوتية (صوت محمود المعتمد) ---------- */
-let clipAudio = null;
-function playFile(path, vol) {
-  return new Promise(res => {
-    try {
-      const a = new Audio(path);
-      clipAudio = a;
-      a.volume = vol == null ? 1 : vol;
-      let done = false;
-      const fin = v => { if (!done) { done = true; res(v); } };
-      a.onended = () => fin(true);
-      a.onerror = () => fin(false);
-      a.play().then(() => {}).catch(() => fin(false));
-      setTimeout(() => fin(true), 6000);
-    } catch (e) { res(false); }
-  });
+/* ---------- الصوت: جرس بس (نجاح / خطأ) ---------- */
+let chimeNodes = [];
+function stopChime() {
+  chimeNodes.forEach(o => { try { o.stop(); } catch (e) {} });
+  chimeNodes = [];
 }
-function stopAllAudio() {
-  try { if (clipAudio) { clipAudio.pause(); clipAudio = null; } } catch (e) {}
-  stopSay();
-}
-const CHEERS = ['c_1', 'c_2', 'c_3', 'c_4', 'c_5', 'c_6', 'c_7'];
-let lastCheer = '';
-function cheer() {
+function bell(freq, dur, vol, delay, type) {
   if (!S.sound) return;
-  let k = pick(CHEERS);
-  if (k === lastCheer) k = pick(CHEERS);
-  lastCheer = k;
-  playFile('audio/' + k + '.mp3');
+  const ac = audioCtx(); if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.14, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+  chimeNodes.push(o);
 }
-
-/* ---------- الكلام ---------- */
-let ttsAudio = null;
-function sysSay(text) {
-  try {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-EG';
-    const v = speechSynthesis.getVoices().find(x => /ar/i.test(x.lang));
-    if (v) u.voice = v;
-    u.rate = 0.95;
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
-function stopSay() {
-  try { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } } catch (e) {}
-  try { speechSynthesis.cancel(); } catch (e) {}
+function chime(kind) {
+  if (!S.sound) return;
+  audioCtx();
+  stopChime();
+  if (kind === 'ok') {
+    bell(1046, 0.55, 0.15, 0);
+    bell(1318, 0.5, 0.11, 0.06);
+    bell(1568, 0.45, 0.08, 0.12);
+  } else {
+    bell(466, 0.5, 0.15, 0);
+    bell(349, 0.6, 0.13, 0.11);
+  }
 }
 
 /* ---------- أرقام بالمصري ---------- */
@@ -411,9 +388,7 @@ function answer(btn, v) {
     $('#streakTxt').textContent = G.streak >= 2 ? '🔥 شحنة ×' + Math.min(G.streak, 5) : '';
     const cb = $('#combo');
     if (cb) { cb.textContent = G.streak >= 2 ? '🔥 ×' + Math.min(G.streak, 9) : ''; cb.classList.toggle('on', G.streak >= 2); }
-    if (G.mode === 'planet' && (G.streak === 3 || G.streak === 6 || G.streak === 9)) {
-      later(() => { if (G && (G.streak === 3 || G.streak === 6 || G.streak === 9)) cheer(); }, 500);
-    }
+
     const ship = $('#ship');
     ship.classList.add('go');
     later(() => ship.classList.remove('go'), 500);
@@ -470,8 +445,7 @@ function finishPlanet() {
   updateHud();
   sfx('win');
   confetti(60);
-  stopAllAudio();
-  later(() => { if (G.idx === PLANETS.length - 1) playFile('audio/finish.mp3'); else cheer(); }, 400);
+  stopChime();
 
   $('#doneTitle').textContent = 'خلصت ' + p.name + '! 🎉';
   $('#bigStars').textContent = starString(best);
@@ -649,10 +623,10 @@ $('#btnShips').addEventListener('click', () => { sfx('click'); renderShips(); sh
 $('#btnSound').addEventListener('click', () => {
   S.sound = !S.sound; saveState();
   $('#btnSound').textContent = S.sound ? '🔊' : '🔇';
-  if (S.sound) sfx('ok', 2); else stopSay();
+  if (S.sound) sfx('ok', 2); else stopChime();
 });
 $('#btnQuit').addEventListener('click', () => {
-  sfx('click'); stopAllAudio();
+  sfx('click'); stopChime();
   if (G && G.mode === 'planet') { G.queue = []; }
   renderMap(); show('map');
 });
