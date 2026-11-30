@@ -17,7 +17,7 @@ await p.addInitScript(() => {
     window.speechSynthesis.speak = (u) => { window.__speak++; return s(u); };
   }
 });
-await p.goto('http://localhost:8097/index.html', { waitUntil: 'networkidle' });
+await p.goto('https://mahmoud-planet-journey.vercel.app/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(2200);
 try { await p.click('#instNo', { timeout: 1500 }); } catch (e) {}
 await p.waitForTimeout(300);

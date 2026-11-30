@@ -633,13 +633,21 @@ $('#btnQuit').addEventListener('click', () => {
 $('#btnChallenge').addEventListener('click', () => { sfx('click'); startChallenge(); });
 
 /* ---------- مشاركة ---------- */
+const GAME_URL = 'https://mahmoud-planet-journey.vercel.app/';
+const SHARE_TEXT = 'جرّب لعبة رحلة الكواكب 🚀 محمود بيفتح بوابات الكواكب بجدول الضرب!';
 $('#share').addEventListener('click', async () => {
-  const url = location.origin + location.pathname;
-  const text = 'جرّب لعبة رحلة الكواكب 🚀 محمود بيفتح بوابات الكواكب بجدول الضرب!';
+  sfx('click');
+  const url = GAME_URL;
+  if (navigator.share) {
+    try { await navigator.share({ title: document.title, text: SHARE_TEXT, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
   try {
-    if (navigator.share) { await navigator.share({ title: document.title, text, url }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
+    await navigator.clipboard.writeText(SHARE_TEXT + '\n' + url);
+    pop('الرابط اتنسخ ✅ ابعته لأصحابك', '#8fe3ff');
+    return;
+  } catch (e) {}
+  window.open('https://wa.me/?text=' + encodeURIComponent(SHARE_TEXT + ' ' + url), '_blank');
 });
 
 /* ---------- تنزيل التطبيق ---------- */
