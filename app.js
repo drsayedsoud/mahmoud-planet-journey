@@ -743,6 +743,10 @@ $('#instNo').addEventListener('click', () => {
 $('#installTop').addEventListener('click', installFlow);
 $('#installHome').addEventListener('click', installFlow);
 if (isStandalone()) hideInstallButtons();
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
 // أول فتحة: نعرض له التنزيل (ينزّل أو مش دلوقتي)
 if (!isStandalone() && !instShown && localStorage.getItem('inst_skip') !== '1') {
   instShown = true;
